@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+  <title>Loadout</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <nav id="sidebar" aria-label="Scopes"></nav>
+  <main><div class="page">
+    <header>
+      <span id="hero" class="tile hero"></span>
+      <div class="title"><h1 id="title"></h1><p id="subtitle"></p></div>
+      <button id="appearance" class="icon-button" title="Appearance" aria-label="Appearance"></button>
+      <button id="refresh" class="icon-button" title="Refresh" aria-label="Refresh"></button>
+    </header>
+    <div id="filters"><label class="search"><span id="search-icon"></span><input id="search" type="search" placeholder="Search" aria-label="Search"></label><div id="kinds"></div></div>
+    <div id="content"></div>
+  </div></main>
+  <dialog id="copy" class="sheet" aria-labelledby="copy-title">
+    <header class="sheet-head"><span id="copy-icon" class="tile large"></span><div><h2 id="copy-title"></h2><p id="copy-sub" class="sub"></p></div></header>
+    <div class="sheet-body">
+      <section><h3>Action</h3><div id="copy-operations" class="segmented"></div><p id="copy-note" class="sub"></p></section>
+      <section><h3>Destination</h3><div class="search"><input id="copy-search" type="search" placeholder="Search destinations" aria-label="Search destinations"></div><div id="copy-list"></div></section>
+      <section><h3>If the name is taken</h3><div id="copy-policy" class="segmented"></div><p id="copy-policy-note" class="sub"></p></section>
+      <section><h3>What will happen</h3><div id="copy-preview" aria-live="polite"></div>
+        <label id="copy-secrets" hidden><input type="checkbox" id="copy-allow"> Copy it anyway. I will keep the values out of git.</label></section>
+    </div>
+    <menu><button id="copy-cancel" class="button">Cancel</button><button id="copy-apply" class="button primary" disabled>Copy</button></menu>
+  </dialog>
+  <dialog id="confirm" class="sheet" aria-labelledby="confirm-title">
+    <header class="sheet-head"><span id="confirm-icon" class="tile large"></span><div><h2 id="confirm-title"></h2><p class="sub">Nothing is changed until you confirm. You can undo this in History.</p></div></header>
+    <div class="sheet-body"><section><h3>What will happen</h3><div id="confirm-body"></div></section></div>
+    <menu><button id="confirm-cancel" class="button">Cancel</button><button id="confirm-apply" class="button primary">Apply</button></menu>
+  </dialog>
+  <dialog id="where" class="sheet" aria-label="Where it is installed">
+    <div id="where-body"></div>
+    <menu><button id="where-done" class="button primary">Done</button></menu>
+  </dialog>
+  <dialog id="details" aria-label="Details">
+    <div id="details-body"></div>
+    <menu><button id="details-done" class="button primary">Done</button></menu>
+  </dialog>
+  <dialog id="import" class="sheet s-library" aria-labelledby="import-title">
+    <header class="sheet-head"><span id="import-icon" class="tile large s-library"></span><div><h2 id="import-title"></h2><p class="sub">Nothing is installed yet. Items go to the Library and take effect only when you install them.</p></div></header>
+    <div class="sheet-body">
+      <section><h3 id="import-found"></h3><div id="import-list"></div></section>
+      <section id="import-ignored" hidden><h3>Not imported</h3><ul id="import-ignored-list" class="plain"></ul><p class="sub">Settings and hooks are never imported, because they can run commands on their own.</p></section>
+      <section><h3>If the name is taken</h3><div id="import-policy" class="segmented"></div></section>
+      <div id="import-confirm" hidden><p class="inline t-red">Some chosen items run code on your computer. Read them first, and only continue if you trust where they came from.</p><label><input type="checkbox" id="import-ack"> I have read what will run and I trust the source</label></div>
+      <section><h3>What will happen</h3><div id="import-preview" aria-live="polite"></div></section>
+    </div>
+    <menu><button id="import-cancel" class="button">Cancel</button><button id="import-apply" class="button primary" disabled>Import</button></menu>
+  </dialog>
+  <dialog id="add" aria-labelledby="add-title">
+    <h2 id="add-title">Add a marketplace</h2>
+    <form id="add-form">
+      <div class="search"><input id="add-text" placeholder="owner/repo or https://github.com/owner/repo" aria-label="Marketplace address"></div>
+      <p id="add-error" class="issue"></p>
+      <p class="sub">The repository must have .claude-plugin/marketplace.json. Only github.com addresses are used.</p>
+      <menu><button type="button" id="add-cancel" class="button">Cancel</button><button class="button primary">Add</button></menu>
+    </form>
+  </dialog>
+  <dialog id="install" aria-labelledby="install-title">
+    <h2 id="install-title"></h2>
+    <div id="install-where"></div>
+    <div id="install-commands"></div>
+    <menu><button id="install-done" class="button primary">Done</button></menu>
+  </dialog>
+  <dialog id="profile" class="sheet" aria-labelledby="profile-title">
+    <header class="sheet-head"><span id="profile-icon" class="tile large t-amber"></span><div><h2 id="profile-title"></h2><p class="sub" id="profile-sub"></p></div></header>
+    <form id="profile-form">
+      <div class="sheet-body">
+        <section class="fields">
+          <div class="field" id="profile-tools-box"><span>For</span><div id="profile-tools" class="segmented"></div></div>
+          <label>Name<input name="name" placeholder="Acme" autocomplete="off"></label>
+          <div class="field" id="profile-folder"><span>Folder</span><div class="pick"><input name="folder" aria-label="Folder" placeholder="~/.claude-acme" spellcheck="false" autocomplete="off"><button type="button" class="button" id="profile-choose">Choose…</button></div></div>
+          <div class="field" id="profile-methods-box"><span>Sign in with</span><div id="profile-methods" class="segmented"></div><p id="profile-method-note" class="sub"></p></div>
+          <div class="field" id="profile-runs-box"><span>Runs</span><pre id="profile-runs"></pre></div>
+        </section>
+        <p id="profile-error" class="issue" role="alert"></p>
+      </div>
+      <menu><button type="button" id="profile-cancel" class="button">Cancel</button><button class="button primary" id="profile-submit"></button></menu>
+    </form>
+  </dialog>
+  <dialog id="launch" aria-labelledby="launch-title">
+    <h2 id="launch-title"></h2>
+    <div id="launch-commands"></div>
+    <menu><button id="launch-done" class="button primary">Done</button></menu>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+  <script src="icons.js"></script>
+  <script src="api.js"></script>
+  <script src="ui.js"></script>
+  <script src="sidebar.js"></script>
+  <script src="records.js"></script>
+  <script src="items.js"></script>
+  <script src="transfer.js"></script>
+  <script src="library.js"></script>
+  <script src="profiles.js"></script>
+  <script src="market.js"></script>
+  <script src="installed.js"></script>
+  <script src="pages.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

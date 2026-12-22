@@ -1,0 +1,92 @@
+{
+  "name": "loadout",
+  "version": "0.1.0",
+  "description": "See what your coding agents load, and change it safely. Claude Code.",
+  "private": true,
+  "type": "commonjs",
+  "main": "dist/src/main/main.js",
+  "scripts": {
+    "build": "tsc -p . && node scripts/copy-static.js",
+    "start": "npm run build && electron .",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "pack": "npm run build && electron-builder --mac --win --linux",
+    "pack:mac": "npm run build && electron-builder --mac",
+    "pack:win": "npm run build && electron-builder --win",
+    "pack:linux": "npm run build && electron-builder --linux"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.0.2"
+  },
+  "author": "Loadout",
+  "build": {
+    "appId": "dev.loadout.electron",
+    "productName": "Loadout",
+    "copyright": "Loadout",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "dist/src/**",
+      "package.json",
+      "assets/icon.png",
+      "!dist/test/**",
+      "!**/*.map"
+    ],
+    "asar": true,
+    "compression": "normal",
+    "artifactName": "Loadout-${version}-${os}-${arch}.${ext}",
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "win": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "tar.gz",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "Development",
+      "icon": "assets/icon.png",
+      "maintainer": "Loadout"
+    }
+  },
+  "license": "MIT"
+}
