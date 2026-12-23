@@ -18,6 +18,7 @@ with a preview before every change and an undo after it.
 
 [Website](https://loadout-app.pages.dev) &nbsp;·&nbsp;
 [Download](#download) &nbsp;·&nbsp;
+[Video guide](#video-guide) &nbsp;·&nbsp;
 [Features](#features) &nbsp;·&nbsp;
 [Supported agents](#supported-agents) &nbsp;·&nbsp;
 [Build from source](#build-from-source) &nbsp;·&nbsp;
@@ -50,6 +51,29 @@ Loadout puts all of it in one window and answers the questions a list of files c
 - **Can I undo that?** Every change shows the exact files it will touch first, and is saved in History.
 
 It is a manager for your setup. It is not a terminal and not a proxy: you keep using your agents the way you do now.
+
+## Video guide
+
+New to Loadout? This 8-minute video shows the whole app, step by step.
+
+<div align="center">
+<a href="https://youtu.be/CfH3udaCEEI"><img src="docs/images/video-guide.jpg" alt="Watch the Loadout video guide on YouTube" width="720"></a>
+</div>
+
+Or jump to the part you need:
+
+| Time | Part | What you will learn |
+|---|---|---|
+| [1:31](https://youtu.be/CfH3udaCEEI?t=91) | **See what's loaded** | What Claude Code gets in a project, and which copy wins |
+| [2:10](https://youtu.be/CfH3udaCEEI?t=130) | **Everything installed** | Find anything you have, and where it lives |
+| [2:45](https://youtu.be/CfH3udaCEEI?t=165) | **What it costs in context** | How much space your setup uses before you type |
+| [3:09](https://youtu.be/CfH3udaCEEI?t=189) | **Move things around** | Copy, move or link a skill between projects |
+| [3:46](https://youtu.be/CfH3udaCEEI?t=226) | **Turn things off** | Keep a skill for yourself, or switch it off |
+| [4:10](https://youtu.be/CfH3udaCEEI?t=250) | **Undo a mistake** | Bring back something you removed |
+| [4:27](https://youtu.be/CfH3udaCEEI?t=267) | **Import safely** | Catch a hidden command in a zip before you import it |
+| [5:27](https://youtu.be/CfH3udaCEEI?t=327) | **Marketplace** | Find a plugin and choose where it goes |
+| [5:59](https://youtu.be/CfH3udaCEEI?t=359) | **Memories and sessions** | Read what Claude saved, and resume an old session |
+| [6:28](https://youtu.be/CfH3udaCEEI?t=388) | **Profiles** | Keep work and personal accounts apart |
 
 ## Features
 
