@@ -2,6 +2,8 @@
 
 /** Show only what is found in projects and not in Global. */
 let onlyProjects = false
+/** Show only what runs commands by itself. */
+let onlyRuns = false
 
 interface Found { kind: string; name: string; detail?: string; places: UiItem[] }
 
@@ -17,6 +19,8 @@ function installedEverywhere(): Found[] {
   return [...found.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
+/** The first place where it runs something that is not ordinary for its kind. */
+const risky = (entry: Found) => entry.places.find(place => runs(place).some(finding => !finding.usual))
 const projectsOf = (entry: Found) => [...new Set(entry.places.filter(place => place.scope.project).map(place => place.scope.project!))]
 const inGlobal = (entry: Found) => entry.places.some(place => place.scope.level === 'user')
 const projectName = (path: string) => state.projects.find(project => project.path === path)?.name ?? short(path)
@@ -42,7 +46,9 @@ function openWhere(entry: Found) {
         el('div', { className: 'text' }, el('strong', {}, place.scope.project ? projectName(place.scope.project) : `Global${state.accounts.length > 1 ? ` · ${accountName()}` : ''}`),
           el('p', { title: place.scope.project ?? '' }, place.scope.project ? short(place.scope.project) : 'Every project')),
         chip(SCOPES[place.scope.level] ?? place.scope.level, `s-${place.scope.level}`))
+      row.append(...runsChip(place))
       if (!place.enabled) row.append(chip('Off', 't-gray'))
+      row.append(action('info', 'Details', () => void openDetails(place)))
       if (place.scope.project && project?.exists) row.append(action('folder', 'Open project', () => {
         dialog('where').close(); showHistory = false; view = null; page = project.path; kind = null; render()
       }))
@@ -54,6 +60,8 @@ function openWhere(entry: Found) {
 function renderInstalled() {
   const everything = installedEverywhere()
   const projectOnly = everything.filter(entry => !inGlobal(entry))
+  const flagged = everything.filter(risky)
+  if (!flagged.length) onlyRuns = false
   heading('Installed', 'Everything Claude Code can load, in Global and in each project, and where it was found.', tile('t-indigo', icon('box'), 'hero'))
   const count = (value: string) => everything.filter(entry => entry.kind === value).length
   const present = Object.keys(TITLES).filter(value => count(value) > 0)
@@ -68,16 +76,22 @@ function renderInstalled() {
   const only = el('button', { className: 's-project', title: 'Not in Global: found only inside projects', onclick: () => { onlyProjects = !onlyProjects; renderPage() } },
     'Only in projects', el('b', {}, String(projectOnly.length)))
   only.setAttribute('aria-pressed', String(onlyProjects))
-  byId('kinds').replaceChildren(...buttons, only)
+  const danger = el('button', { className: 't-red', title: 'Runs commands by itself, or downloads and runs something', onclick: () => { onlyRuns = !onlyRuns; renderPage() } },
+    'Runs code', el('b', {}, String(flagged.length)))
+  danger.setAttribute('aria-pressed', String(onlyRuns))
+  byId('kinds').replaceChildren(...buttons, only, ...(flagged.length ? [danger] : []))
 
   const needle = query.toLowerCase()
-  const shown = everything.filter(entry => (!kind || entry.kind === kind) && (!onlyProjects || !inGlobal(entry)) && `${entry.name} ${entry.detail ?? ''}`.toLowerCase().includes(needle))
+  const shown = everything.filter(entry => (!kind || entry.kind === kind) && (!onlyProjects || !inGlobal(entry)) && (!onlyRuns || risky(entry)) && `${entry.name} ${entry.detail ?? ''}`.toLowerCase().includes(needle))
   const sections = present.flatMap(value => {
     const rows = shown.filter(entry => entry.kind === value)
     return rows.length ? group(`installed-${value}`, `k-${value}`, TITLES[value]!, rows.length, false, () => rows.map(entry => {
+      const place = risky(entry)
       const text = el('div', { className: 'text' }, el('strong', {}, entry.name), el('p', {}, whereText(entry)))
-      const card = el('div', { className: 'card clickable', tabIndex: 0, role: 'button', onclick: () => openWhere(entry) }, tile(`k-${entry.kind}`, icon(entry.kind), 'large'), text,
-        chip(inGlobal(entry) ? 'Global' : 'Projects only', inGlobal(entry) ? 's-user' : 'warn'),
+      if (place) text.append(el('p', { className: 'danger-text' }, runs(place).find(finding => !finding.usual)!.text))
+      const card = el('div', { className: 'card clickable', tabIndex: 0, role: 'button', onclick: event => { if (!(event.target as Element).closest('button')) openWhere(entry) } }, tile(`k-${entry.kind}`, icon(entry.kind), 'large'), text,
+        ...runsChip(place ?? entry.places.find(item => runs(item).length) ?? entry.places[0]!), chip(inGlobal(entry) ? 'Global' : 'Projects only', inGlobal(entry) ? 's-user' : 'warn'),
+        ...(place ? [action('info', 'See why', () => void openDetails(place))] : []),
         action('eye', 'Where', () => openWhere(entry)))
       card.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target === card) openWhere(entry) })
       return card

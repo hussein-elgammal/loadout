@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { folderFindings, frontmatter, serverFindings, textFindings, type Finding } from './checks'
 import { isDirectory, isObject } from './fsutil'
 import { hashJson, hashPath } from './hash'
 import { memberText } from './json-edit'
 import { isSafeName } from './paths'
-import { redact, secretWarnings } from './secrets'
+import { redact } from './secrets'
 import { isJunk, safeParts, unzip, LIMITS } from './zip'
 import type { Change, Plan, Policy } from './planner'
 
@@ -14,7 +15,6 @@ import type { Change, Plan, Policy } from './planner'
  * (scanning, reading, copying into the Library) uses that copy, so the original cannot change under us.
  */
 export interface Staged { folder: string; content: string; sourceName: string }
-export interface Finding { runsCode: boolean; text: string }
 export interface Candidate {
   id: string
   kind: 'skill' | 'agent' | 'command' | 'mcpServer'
@@ -76,112 +76,11 @@ function copyFolder(root: string, content: string) {
   walk([])
 }
 
-/** The `key: value` lines and `- item` lists between the leading `---` lines. */
-function frontmatter(text: string): Record<string, string> {
-  const lines = text.split(/\r?\n/)
-  if (lines[0]?.trim() !== '---') return {}
-  const fields: Record<string, string> = {}
-  let list: string | undefined
-  for (const line of lines.slice(1)) {
-    if (line.trim() === '---') break
-    if (list && /^[ \t-]/.test(line)) {
-      fields[list] = [fields[list], line.replace(/^[\s-]+/, '').trim()].filter(Boolean).join(', ')
-      continue
-    }
-    list = undefined
-    const match = /^([^\s:][^:]*):(.*)$/.exec(line)
-    if (!match) continue
-    const key = match[1]!.trim(), value = match[2]!.trim().replace(/^["']|["']$/g, '')
-    fields[key] = value
-    if (!value) list = key
-  }
-  return fields
-}
-
-/**
- * Claude Code reads the header as YAML, which allows many ways to write the same key. This does not try to parse it:
- * it looks for the dangerous names anywhere up to the last line that could end the header, and errs towards asking.
- */
-function headerFindings(text: string): Finding[] {
-  const lines = text.replace(/^\uFEFF/, '').split(/\r\n?|\n/)
-  const first = lines.findIndex(line => line.trim() !== '')
-  if (first < 0 || lines[first]!.trim() !== '---') return []
-  // Only an unindented --- surely ends it. With none, the whole file is looked at.
-  const end = lines.findIndex((line, index) => index > first && /^---\s*$/.test(line))
-  const header = lines.slice(first + 1, end < 0 ? undefined : end).join('\n')
-  const has = (names: string) => new RegExp(`(^|[\\s{,])["']?(${names})["']?\\s*:`, 'm').test(header)
-  const out: Finding[] = []
-  if (has('hooks')) out.push({ runsCode: true, text: 'Defines hooks that run commands' })
-  if (has('mcpServers')) out.push({ runsCode: true, text: 'Defines its own MCP servers, which can start programs' })
-  if (has('permissionMode')) out.push({ runsCode: true, text: 'Changes when Claude Code asks for your permission' })
-  if (has('allowed-tools') && /\bBash\b/.test(header)) out.push({ runsCode: true, text: 'Pre-approves shell commands (allowed-tools)' })
-  return out
-}
-
-/** Anything that makes the computer run a program is flagged and needs a yes. */
-function textFindings(text: string, kind: Candidate['kind']): Finding[] {
-  const fields = frontmatter(text)
-  const out = headerFindings(text)
-  // A skill runs !`command` and ```! blocks. Elsewhere in a skill a ! is ordinary Markdown, such as an image.
-  const runs = kind === 'skill' ? /(^|\s)!`/m.test(text) || /^[ \t]*```!/m.test(text) : text.includes('!`') || /^[ \t]*!/m.test(text)
-  if (runs) out.push({ runsCode: true, text: 'Runs shell commands when it is used' })
-  if (kind === 'agent' && fields.tools?.includes('Bash')) out.push({ runsCode: false, text: `Can use the shell (tools: ${fields.tools.slice(0, 80)})` })
-  return out
-}
-
-const SCRIPTS = new Set(['sh', 'bash', 'zsh', 'fish', 'py', 'rb', 'pl', 'js', 'mjs', 'cjs', 'ts', 'php', 'command', 'ps1', 'bat', 'cmd', 'lua', 'swift', 'exe', 'vbs'])
-const COMPILED = ['cffaedfe', 'feedfacf', 'cafebabe', '7f454c46']
-
-function scriptFindings(folder: string): { findings: Finding[]; fileCount: number } {
-  const scripts: string[] = [], binaries: string[] = []
-  let fileCount = 0
-  for (const entry of fs.readdirSync(folder, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile()) continue
-    fileCount++
-    const file = path.join(entry.parentPath, entry.name), name = path.relative(folder, file)
-    const head = Buffer.alloc(4)
-    const handle = fs.openSync(file, 'r')
-    try { fs.readSync(handle, head, 0, 4, 0) } finally { fs.closeSync(handle) }
-    if (COMPILED.includes(head.toString('hex')) || head.subarray(0, 2).toString() === 'MZ') binaries.push(name)
-    else if (fs.statSync(file).mode & 0o111 && process.platform !== 'win32' || head.subarray(0, 2).toString() === '#!' || SCRIPTS.has(path.extname(name).slice(1).toLowerCase())) scripts.push(name)
-  }
-  const findings: Finding[] = []
-  if (scripts.length) findings.push({ runsCode: true, text: `Contains ${scripts.length} script${scripts.length === 1 ? '' : 's'} Claude can run: ${scripts.sort().slice(0, 4).join(', ')}${scripts.length > 4 ? ', …' : ''}` })
-  if (binaries.length) findings.push({ runsCode: true, text: `Contains compiled programs: ${binaries.sort().slice(0, 3).join(', ')}` })
-  return { findings, fileCount }
-}
-
-/** Server settings that are understood and checked. Anything else might make Claude Code run something. */
-const KNOWN_SERVER_KEYS = new Set(['type', 'command', 'args', 'env', 'url', 'headers'])
-
-function serverFindings(raw: string): Finding[] {
-  const config: unknown = JSON.parse(raw)
-  if (!isObject(config)) return [{ runsCode: true, text: 'Could not be read, so it cannot be checked' }]
-  const out: Finding[] = []
-  if (typeof config.command === 'string') {
-    const name = path.basename(config.command), count = Array.isArray(config.args) ? config.args.length : 0
-    const downloads = ['npx', 'uvx', 'bunx', 'pipx', 'pnpx', 'dlx'].includes(name) ? ' It downloads and runs a package.' : ''
-    out.push({ runsCode: true, text: `Starts a program on your computer when Claude Code connects: ${name} with ${count} argument${count === 1 ? '' : 's'}.${downloads}` })
-  }
-  // Only the program's name is shown. The rest of the line can hold a key.
-  if (config.headersHelper !== undefined) {
-    const program = typeof config.headersHelper === 'string' ? path.basename(config.headersHelper.trim().split(/\s+/)[0] ?? '') : ''
-    out.push({ runsCode: true, text: `Runs a command on your computer each time Claude Code connects, to make its headers${/^[\w.-]{1,40}$/.test(program) ? `: ${program}` : ''}` })
-  }
-  const unknown = Object.keys(config).filter(key => !KNOWN_SERVER_KEYS.has(key) && key !== 'headersHelper')
-  if (unknown.length) out.push({ runsCode: true, text: `Has settings Loadout cannot check, which could run code: ${unknown.slice(0, 4).map(key => key.slice(0, 40)).join(', ')}` })
-  if (typeof config.url === 'string') {
-    try { out.push({ runsCode: false, text: `Connects to ${new URL(config.url).host}` }) } catch { /* not a URL */ }
-  }
-  if (secretWarnings(config).length) out.push({ runsCode: false, text: 'Contains secret values. Loadout saves only references, never the values.' })
-  return out
-}
-
 function fileCandidate(kind: 'skill' | 'agent' | 'command', name: string, file: string): Candidate {
   const main = kind === 'skill' ? path.join(file, 'SKILL.md') : file
   let text = ''
   try { text = fs.readFileSync(main, 'utf8') } catch { /* shown empty */ }
-  const scripts = kind === 'skill' ? scriptFindings(file) : { findings: [], fileCount: 1 }
+  const scripts = kind === 'skill' ? folderFindings(file) : { findings: [], fileCount: 1 }
   return { id: `${kind}|${name}`, kind, name, path: file, fileCount: scripts.fileCount, preview: text.slice(0, 3000), findings: [...textFindings(text, kind), ...scripts.findings] }
 }
 
@@ -227,7 +126,7 @@ export function scanImport(staged: Staged): Scan {
       if (!isObject(servers)) continue
       for (const name of Object.keys(servers).sort()) {
         const raw = memberText(text, ['mcpServers'], name)
-        if (name && raw !== undefined) add({ id: `mcpServer|${name}`, kind: 'mcpServer', name, raw, fileCount: 1, preview: '', findings: serverFindings(raw) })
+        if (name && raw !== undefined) add({ id: `mcpServer|${name}`, kind: 'mcpServer', name, raw, fileCount: 1, preview: '', findings: serverFindings(JSON.parse(raw)) })
       }
     } catch { /* no server file, or not JSON */ }
   }

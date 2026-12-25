@@ -59,11 +59,12 @@ async function refreshQuietly() {
   if (!state || document.querySelector('dialog[open], .menu')) return
   // Tools too: a profile folder can be made or deleted outside the app.
   const [next, nextTools] = await Promise.all([loadout.load(state.current), loadout.tools()])
-  if (JSON.stringify([next, nextTools]) === JSON.stringify([state, tools])) return
+  if (JSON.stringify([next, nextTools]) === JSON.stringify([state, tools])) return recheck()
   state = next
   tools = nextTools
   if (page && !state.projects.some(project => project.path === page)) page = null
   render()
+  await recheck()
 }
 loadout.onChanged(() => void refreshQuietly())
 window.addEventListener('focus', () => void refreshQuietly())

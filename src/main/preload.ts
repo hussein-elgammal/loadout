@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 
 contextBridge.exposeInMainWorld('loadout', {
   load: (folder: string | null) => ipcRenderer.invoke('load', folder),
+  checks: () => ipcRenderer.invoke('checks'),
   reveal: (id: string) => ipcRenderer.invoke('reveal', id),
   allow: (project: string) => ipcRenderer.invoke('allow', project),
   destinations: (id: string) => ipcRenderer.invoke('destinations', id),

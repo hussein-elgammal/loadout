@@ -29,6 +29,26 @@ async function openItemMenu(item: UiItem, anchor: HTMLElement) {
   openMenu(anchor, entries)
 }
 
+const runs = (item: UiItem) => (checks[item.id] ?? []).filter(finding => finding.runsCode)
+
+/** Red for something that runs by itself or hides what it runs, quieter for what is ordinary for that kind of item. */
+function runsChip(item: UiItem): HTMLElement[] {
+  const found = runs(item)
+  const partly = (checks[item.id] ?? []).filter(finding => finding.partly)
+  const titled = (node: HTMLElement, findings: UiFinding[]) => { node.title = findings.map(finding => finding.text).join('\n'); return node }
+  return [
+    ...(found.length ? [titled(found.some(finding => !finding.usual) ? chip('Runs code', 't-red') : chip(item.kind === 'mcpServer' ? 'Runs a program' : 'Has scripts', 't-gray'), found)] : []),
+    ...(partly.length ? [titled(chip('Not fully checked', 't-gray'), partly)] : []),
+  ]
+}
+
+/** What was found, each with the lines that say so. */
+const findingNodes = (findings: UiFinding[]) => findings.flatMap(finding => [
+  el('p', { className: finding.runsCode && !finding.usual ? 'danger-text' : 'sub' }, finding.text),
+  ...(finding.lines ?? []).map(line => el('div', { className: 'code-line' },
+    ...(line.file || line.line ? [el('small', {}, [line.file, line.line ? `line ${line.line}` : ''].filter(Boolean).join(', '))] : []), el('code', {}, line.text))),
+])
+
 function card(row: UiRow) {
   const { item } = row
   const text = el('div', { className: 'text' }, el('strong', {}, item.name))
@@ -37,7 +57,7 @@ function card(row: UiRow) {
   const node = el('div', { className: `card${row.status !== 'active' ? ' off' : ''}${row.status === 'overridden' ? ' shadowed' : ''}` },
     tile(`k-${item.kind}`, icon(item.kind), 'large'), text)
   if (row.status !== 'active') node.append(chip(row.status[0]!.toUpperCase() + row.status.slice(1), row.status === 'disabled' ? 't-gray' : row.status === 'conflict' ? 't-red' : 'warn'))
-  node.append(chip(SCOPES[item.scope.level] ?? item.scope.level, `s-${item.scope.level}`))
+  node.append(...runsChip(item), chip(SCOPES[item.scope.level] ?? item.scope.level, `s-${item.scope.level}`))
   if (item.access && item.access !== 'on' && item.access !== 'off') node.append(chip(item.access === 'name-only' ? 'Name only' : 'You only', 't-amber'))
   // Anything switched off gets a button that switches it back on.
   if (row.status === 'disabled' && !row.reason) {
@@ -67,6 +87,11 @@ async function openDetails(item: UiItem) {
   const row = (label: string, value: string) => el('div', { className: 'fact' }, el('span', {}, label), el('b', {}, value))
   const nodes: Node[] = [el('div', { className: 'about' }, tile(`k-${item.kind}`, icon(item.kind), 'large'),
     el('div', {}, el('h2', {}, item.name), el('p', { className: 'sub' }, `${NOUNS[item.kind]} · ${SCOPES[item.scope.level]}`)))]
+  const found = checks[item.id] ?? []
+  if (found.length) {
+    nodes.push(block('What it can run', ...findingNodes(found),
+      el('p', { className: 'sub' }, 'Loadout read the files and ran nothing. It looks for known patterns, so it can miss things.')))
+  }
   const says = block('What it says', el('p', {}, about.description))
   if (about.path && item.kind !== 'plugin') says.append(el('p', { className: 'sub' }, short(about.path)), action('note', 'Show file', () => void loadout.reveal(item.id)))
   nodes.push(says)
@@ -83,6 +108,7 @@ async function openDetails(item: UiItem) {
   ] : [el('p', { className: 'sub' }, 'Not counted for this item.')])))
   byId('details-body').replaceChildren(...nodes)
   ;(byId('details') as HTMLDialogElement).showModal()
+  byId('details-done').focus()
 }
 
 /** The window every switch and removal goes through: what will change, then apply. */

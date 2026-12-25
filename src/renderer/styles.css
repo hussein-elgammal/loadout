@@ -243,3 +243,8 @@ dialog .fields label, .fields .field { display: grid; gap: 6px; margin: 0; font-
 dialog#where.sheet { width: 600px; }
 #where-body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .where-list { display: grid; gap: 8px; padding: 14px 20px; overflow-y: auto; max-height: 52vh; }
+
+/* The line that runs something, under the warning about it. */
+.code-line { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--raised); user-select: text; }
+.code-line small { display: block; margin-bottom: 2px; color: var(--dim); font-size: 11px; }
+.code-line code { font: 11.5px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
