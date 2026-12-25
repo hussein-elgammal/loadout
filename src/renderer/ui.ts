@@ -42,8 +42,12 @@ async function reload(folder: string | null) {
   await recheck()
 }
 
+let checking = 0
 async function recheck() {
+  const mine = ++checking, from = state
   const next = await loadout.checks()
+  // Another setup was opened, or a newer check began, while this one ran.
+  if (mine !== checking || from !== state) return
   if (JSON.stringify(next) === JSON.stringify(checks)) return
   checks = next
   renderPage()

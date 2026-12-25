@@ -35,15 +35,11 @@ const runs = (item: UiItem) => (checks[item.id] ?? []).filter(finding => finding
 function runsChip(item: UiItem): HTMLElement[] {
   const found = runs(item)
   const partly = (checks[item.id] ?? []).filter(finding => finding.partly)
-  if (!found.length && partly.length) {
-    const node = chip('Not fully checked', 't-gray')
-    node.title = partly.map(finding => finding.text).join('\n')
-    return [node]
-  }
-  if (!found.length) return []
-  const node = found.some(finding => !finding.usual) ? chip('Runs code', 't-red') : chip(item.kind === 'mcpServer' ? 'Runs a program' : 'Has scripts', 't-gray')
-  node.title = found.map(finding => finding.text).join('\n')
-  return [node]
+  const titled = (node: HTMLElement, findings: UiFinding[]) => { node.title = findings.map(finding => finding.text).join('\n'); return node }
+  return [
+    ...(found.length ? [titled(found.some(finding => !finding.usual) ? chip('Runs code', 't-red') : chip(item.kind === 'mcpServer' ? 'Runs a program' : 'Has scripts', 't-gray'), found)] : []),
+    ...(partly.length ? [titled(chip('Not fully checked', 't-gray'), partly)] : []),
+  ]
 }
 
 /** What was found, each with the lines that say so. */

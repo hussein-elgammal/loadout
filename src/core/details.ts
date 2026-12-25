@@ -18,7 +18,7 @@ function read(file: string): string | undefined {
   try { return fs.statSync(file).size <= 2_000_000 ? readRegular(file) : undefined } catch { return undefined }
 }
 
-const json = (file: string): Json => { const text = read(file); if (text === undefined) return {}; try { return object(JSON.parse(text)) } catch { return {} } }
+const json = (file: string): Json => { const text = read(file); if (text === undefined) return {}; try { return object(JSON.parse(text.replace(/^\uFEFF/, ''))) } catch { return {} } }
 const string = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
 
 /** The `description:` of the leading block, including folded or multi-line values, and the text after the block. */

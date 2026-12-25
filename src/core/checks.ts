@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { installed, serverConfig } from './details'
 import { isDirectory, isObject, object, openRegular, readRegular } from './fsutil'
+import { pluginServers } from './scanner'
 import { secretWarnings } from './secrets'
 import type { Item } from './types'
 
@@ -236,37 +237,72 @@ function hookCommands(value: unknown): string[] {
   return Object.entries(value).flatMap(([key, inner]) => (key === 'command' && typeof inner === 'string' ? [inner] : hookCommands(inner)))
 }
 
-/** A plugin brings its own hooks, skills, agents and commands. Its servers are listed, and checked, as items of their own. */
+/** A plugin brings its own hooks, skills, agents and commands. The servers of an enabled plugin are items of their own. */
 function pluginFindings(item: Item): Finding[] {
   const found = installed(item)
   if (!found?.root || !isDirectory(found.root)) return []
-  const root = found.root, out: Finding[] = [], seen = new Set<string>()
+  const root = fs.realpathSync(found.root), out: Finding[] = [], seen = new Set<string>(), looks = new Set<string>()
+  /** The real place of a path in the plugin. Nothing when it is missing, or when a link leads out of the plugin. */
   const inside = (relative: string) => {
-    const file = path.resolve(root, relative)
-    return file.startsWith(root + path.sep) ? file : undefined
+    try {
+      const file = fs.realpathSync(path.resolve(root, relative))
+      return file === root || file.startsWith(root + path.sep) ? file : undefined
+    } catch { return undefined }
   }
-  const declared = found.manifest.hooks
-  const tables: [string, unknown][] = isObject(declared) ? [['plugin.json', declared]] : []
-  const files = new Set(['hooks/hooks.json', ...(Array.isArray(declared) ? declared : [declared]).filter((entry): entry is string => typeof entry === 'string').map(entry => path.normalize(entry))])
+  // One entry or a list of them, each either written out or the name of a file.
+  const declared = (key: string) => [found.manifest[key]].flat()
+  const names = (key: string) => declared(key).filter((entry): entry is string => typeof entry === 'string').map(entry => path.normalize(entry))
+  const tables: [string, unknown][] = declared('hooks').filter(isObject).map(table => ['plugin.json', table])
+  const files = new Set([path.normalize('hooks/hooks.json'), ...names('hooks')])
   for (const name of files) {
     const file = inside(name), text = file && read(file)
     if (!text) continue
-    try { tables.push([name, object(JSON.parse(text)).hooks]) } catch { out.push({ runsCode: false, partly: true, text: `Could not read its hooks, so they were not checked: ${name}` }) }
+    try { tables.push([name, object(JSON.parse(text.replace(/^\uFEFF/, ''))).hooks]) } catch { out.push({ runsCode: false, partly: true, text: `Could not read its hooks, so they were not checked: ${name}` }) }
   }
   const lines = tables.flatMap(([file, table]) => hookCommands(table).map((text): Line => ({ file, text: clip(text) })))
   if (lines.length) out.push({ runsCode: true, text: `Defines ${lines.length === 1 ? 'a hook that runs a command' : `${lines.length} hooks that run commands`}`, lines: lines.slice(0, SHOWN) })
-  const list = (name: string) => { try { return fs.readdirSync(path.join(root, name)) } catch { return [] } }
+  let left = MOST_FILES
+  /** What is in a folder, and with `deep` in the folders under it, as paths from the plugin's root. Stops at a limit. */
+  const list = (name: string, deep = false): string[] => {
+    const folder = inside(name), names: string[] = []
+    let entries: fs.Dirent[] = []
+    try { if (folder) entries = fs.readdirSync(folder, { withFileTypes: true }) } catch { /* not a folder */ }
+    for (const entry of entries) {
+      if (left <= 0) break
+      left--
+      names.push(path.join(name, entry.name))
+      if (deep && entry.isDirectory()) names.push(...list(path.join(name, entry.name), true))
+    }
+    return names
+  }
   const look = (name: string, kind: TextKind) => {
-    const text = read(path.join(root, name))
+    const key = `${kind} ${path.normalize(name)}`
+    if (looks.has(key)) return
+    looks.add(key)
+    const file = inside(name), text = file && read(file)
     if (text === undefined) return
     seen.add(path.normalize(name))
     for (const finding of textFindings(text, kind)) {
       if (finding.runsCode) out.push({ ...finding, text: `${name}: ${finding.text}`, lines: finding.lines?.map(line => ({ ...line, file: name })) })
     }
   }
-  for (const name of list('skills')) look(path.join('skills', name, 'SKILL.md'), 'skill')
-  for (const [folder, kind] of [['agents', 'agent'], ['commands', 'command']] as const) {
-    for (const name of list(folder).filter(entry => entry.endsWith('.md'))) look(path.join(folder, name), kind)
+  // The usual folders, and any others the manifest names.
+  for (const folder of ['skills', ...names('skills')]) {
+    look(path.join(folder, 'SKILL.md'), 'skill')
+    for (const name of list(folder)) look(path.join(name, 'SKILL.md'), 'skill')
+  }
+  for (const [key, kind] of [['agents', 'agent'], ['commands', 'command']] as const) {
+    // Commands can also be a table of names, each with the file it comes from.
+    const sources = declared(key).filter(isObject).flatMap(table => Object.values(table)).map(entry => object(entry).source).filter(entry => typeof entry === 'string')
+    for (const place of [key, ...names(key), ...sources]) {
+      for (const name of place.endsWith('.md') ? [place] : list(place, true).filter(entry => entry.endsWith('.md'))) look(name, kind)
+    }
+  }
+  if (left <= 0) out.push({ runsCode: false, partly: true, text: 'Has too many skills, agents and commands to check them all' })
+  if (!item.enabled) {
+    for (const { name, value } of pluginServers(root)) {
+      for (const finding of serverFindings(value)) if (finding.runsCode) out.push({ ...finding, text: `Server ${name.slice(0, 60)}: ${finding.text}` })
+    }
   }
   return [...out, ...folderFindings(root, seen).findings]
 }
@@ -278,13 +314,19 @@ export function itemFindings(item: Item): Finding[] {
   if (item.kind === 'mcpServer') {
     const config = serverConfig(item)
     // Whether it holds secrets matters when it is copied, which has its own warning.
-    return config ? serverFindings(config).filter(finding => finding.runsCode) : []
+    return config ? serverFindings(config).filter(finding => finding.runsCode) : [{ runsCode: false, partly: true, text: 'Its settings could not be read, so they were not checked' }]
   }
   const text = read(item.kind === 'skill' ? path.join(item.path, 'SKILL.md') : item.path)
   return [...(text === undefined ? [unreadable] : textFindings(text, item.kind)), ...(item.kind === 'skill' ? folderFindings(item.path).findings : [])]
 }
 
-/** By item id, only the items with something to say. */
-export function checkAll(items: Item[]): Record<string, Finding[]> {
-  return Object.fromEntries(items.map(item => [item.id, itemFindings(item)] as const).filter(([, findings]) => findings.length))
+/** By item id, only the items with something to say. Pauses between items, so the app keeps answering meanwhile. */
+export async function checkAll(items: Item[]): Promise<Record<string, Finding[]>> {
+  const all: [string, Finding[]][] = []
+  for (const item of items) {
+    const findings = itemFindings(item)
+    if (findings.length) all.push([item.id, findings])
+    await new Promise(next => setImmediate(next))
+  }
+  return Object.fromEntries(all)
 }

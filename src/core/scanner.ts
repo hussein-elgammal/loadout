@@ -129,27 +129,8 @@ export function scan({ home, account, protect = false, allowed = new Set<string>
   }
 
   function addPluginServers(installPath: string, plugin: string) {
-    let root: string
-    try { root = fs.realpathSync(installPath) } catch { return }
-    const small = (file: string) => {
-      try { return fs.statSync(file).size <= 2_000_000 ? readJson(file) : undefined } catch { return undefined }
-    }
-    const manifest = path.join(root, '.claude-plugin', 'plugin.json')
-    const declared = small(manifest)?.mcpServers
-    const addNamed = (servers: Json, file: string) => {
-      for (const [name, value] of Object.entries(servers)) {
-        if (!isObject(value)) continue
-        add('mcpServer', `plugin:${plugin}:${name}`, user, file, { detail: `${safeDetail(value)} · from plugin ${plugin}`, remote: typeof value.url === 'string' })
-      }
-    }
-    if (isObject(declared)) addNamed(declared, manifest)
-    const extra = typeof declared === 'string' ? [declared] : Array.isArray(declared) ? declared.filter(entry => typeof entry === 'string') : []
-    for (const relative of ['.mcp.json', ...extra]) {
-      let file: string
-      try { file = fs.realpathSync(path.resolve(root, relative)) } catch { continue }
-      if (!file.startsWith(root + path.sep)) continue // never outside the plugin's own folder
-      const json = small(file)
-      if (json) addNamed(json.mcpServers === undefined ? json : object(json.mcpServers), file)
+    for (const { name, value, file } of pluginServers(installPath)) {
+      add('mcpServer', `plugin:${plugin}:${name}`, user, file, { detail: `${safeDetail(value)} · from plugin ${plugin}`, remote: typeof value.url === 'string' })
     }
   }
 
@@ -196,4 +177,26 @@ export function scan({ home, account, protect = false, allowed = new Set<string>
     addServers(entry.mcpServers, local, account.globalFile)
   }
   return snapshot
+}
+
+/** The servers a plugin brings, from its manifest and the files that names. Never from outside the plugin's own folder. */
+export function pluginServers(installPath: string): { name: string; value: Json; file: string }[] {
+  let root: string
+  try { root = fs.realpathSync(installPath) } catch { return [] }
+  const small = (file: string) => {
+    try { return fs.statSync(file).size <= 2_000_000 ? readJson(file) : undefined } catch { return undefined }
+  }
+  const manifest = path.join(root, '.claude-plugin', 'plugin.json')
+  const declared = small(manifest)?.mcpServers
+  const named = (servers: Json, file: string) => Object.entries(servers).flatMap(([name, value]) => (isObject(value) ? [{ name, value, file }] : []))
+  const found = isObject(declared) ? named(declared, manifest) : []
+  const extra = typeof declared === 'string' ? [declared] : Array.isArray(declared) ? declared.filter(entry => typeof entry === 'string') : []
+  for (const relative of ['.mcp.json', ...extra]) {
+    let file: string
+    try { file = fs.realpathSync(path.resolve(root, relative)) } catch { continue }
+    if (!file.startsWith(root + path.sep)) continue
+    const json = small(file)
+    if (json) found.push(...named(json.mcpServers === undefined ? json : object(json.mcpServers), file))
+  }
+  return found
 }
