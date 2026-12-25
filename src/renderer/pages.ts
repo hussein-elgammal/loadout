@@ -110,8 +110,10 @@ function renderPage(): void {
   }
   const overridden = all.filter(row => row.status === 'overridden').length
   const conflicts = all.filter(row => row.status === 'conflict').length
-  if (overridden || conflicts) {
+  const running = all.filter(row => runs(row.item).some(finding => !finding.usual)).length
+  if (overridden || conflicts || running) {
     top.push(el('div', { className: 'stats' },
+      ...(running ? [chip(`${running} run${running === 1 ? 's' : ''} code`, 't-red')] : []),
       ...(overridden ? [chip(`${overridden} overridden`, 'warn')] : []),
       ...(conflicts ? [chip(`${conflicts} conflict${conflicts === 1 ? '' : 's'}`, 't-red')] : [])))
   }

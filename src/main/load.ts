@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { discoverAccounts } from '../core/accounts'
 import { contextBudget } from '../core/budget'
+import { checkAll } from '../core/checks'
 import { pluginCategories } from '../core/details'
 import { canCopy } from '../core/planner'
 import { resolve } from '../core/resolver'
@@ -80,6 +81,9 @@ function load(folder: string | null) {
 export function register() {
   // The window only ever passes ids and known paths; anything it sends is looked up in what was just read.
   ipcMain.handle('load', (_event, folder: unknown) => load(typeof folder === 'string' ? folder : null))
+
+  // Asked for after the page is drawn, because it opens many more files.
+  ipcMain.handle('checks', () => checkAll(session.snapshot?.items ?? []))
 
   ipcMain.handle('allow', (_event, project: unknown) => {
     if (!session.snapshot?.projects.some(entry => entry.path === project)) return

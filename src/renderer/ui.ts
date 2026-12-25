@@ -8,6 +8,8 @@ let showHistory = false
 /** A page that is not Global or a project: Library, Marketplace, other folders or another tool. */
 let view: string | null = null
 let tools: UiTool[] = []
+/** By item id: what it could run, for the items that could run something. */
+let checks: Record<string, UiFinding[]> = {}
 /** Groups that were opened or closed by hand. Sessions start closed in the full list: there can be hundreds. */
 const toggled = new Set<string>()
 const openSummaries = new Set<string>()
@@ -37,6 +39,14 @@ async function reload(folder: string | null) {
   if (page && !state.projects.some(project => project.path === page)) page = null
   tools = await loadout.tools()
   render()
+  await recheck()
+}
+
+async function recheck() {
+  const next = await loadout.checks()
+  if (JSON.stringify(next) === JSON.stringify(checks)) return
+  checks = next
+  renderPage()
 }
 
 async function openView(next: string) {

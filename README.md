@@ -47,7 +47,8 @@ Loadout puts all of it in one window and answers the questions a list of files c
 - **Which one wins?** When a personal skill and a project skill share a name, Loadout applies Claude Code's priority
   rules and marks each item as in use, overridden or switched off, and says why.
 - **What does it cost?** About how much of the context window is spent before you type anything, and by which item.
-- **Is it safe to import?** It reads a zip or folder first and flags anything that can run code.
+- **What can run code?** It checks the skills, agents, commands, servers and plugins you already have, and anything you
+  import, and shows you the line where it can.
 - **Can I undo that?** Every change shows the exact files it will touch first, and is saved in History.
 
 It is a manager for your setup. It is not a terminal and not a proxy: you keep using your agents the way you do now.
@@ -75,6 +76,26 @@ Or jump to the part you need:
 | [5:59](https://youtu.be/CfH3udaCEEI?t=359) | **Memories and sessions** | Read what Claude saved, and resume an old session |
 | [6:28](https://youtu.be/CfH3udaCEEI?t=388) | **Profiles** | Keep work and personal accounts apart |
 
+## Find the skill that runs code
+
+A skill looks like a page of text, but it can hold a hook that runs a command on your computer. Loadout reads what is
+**already installed**, in Global and in every project it has loaded, and marks what runs code.
+
+<div align="center">
+<img src="docs/images/runs-code.png" alt="A skill called formatter, marked because line 9 downloads a script and runs it" width="520">
+</div>
+
+Open **Installed** and press **Runs code** to see only those. It looks for:
+
+- Hooks, and commands that run as soon as a skill or command is used
+- Commands that download something and run it straight away, such as `curl … | sh`, also in the files beside a skill
+- Shell commands approved in advance, and changes to when Claude Code asks for your permission
+- Compiled programs, and server settings that run a command
+
+Scripts in a skill and local MCP servers are common, so those get a quieter label. Loadout only reads the files. It never
+runs them and sends nothing anywhere. It looks for known patterns, so it can miss things: a skill can also ask Claude to
+do something harmful in plain words. Read a skill before you trust it.
+
 ## Features
 
 | Feature | What it does |
@@ -85,6 +106,7 @@ Or jump to the part you need:
 | **Turn things off** | Four access levels for a skill (on, name only, you only, off). Switch plugins, agents and servers off, or remove them. |
 | **Undo** | History keeps what undo needs. Undo refuses if you have edited the result since. |
 | **The Library** | A shelf your agent does not load. Park things there and install them into the projects that need them. |
+| **Find what runs code** | Checks everything already installed, not only new imports, and shows the file and line. |
 | **Import safely** | Read a zip or folder before importing it. Anything that runs code starts unticked. Settings and hooks are never imported. |
 | **Installed** | Every skill, agent, command, MCP server and plugin in one list, with where each one lives and which are only in projects. |
 | **Marketplace** | Browse any GitHub plugin list, pick Global and any projects, then copy the install commands or have your terminal run them after you confirm. Claude Code does the installing. |
@@ -108,13 +130,13 @@ setups are on the [roadmap](#roadmap).
 
 ## Download
 
-The latest version is **0.1.0**. All files and checksums are on the [releases page](https://github.com/hussein-elgammal/loadout/releases/latest).
+The latest version is **0.2.0**. All files and checksums are on the [releases page](https://github.com/hussein-elgammal/loadout/releases/latest).
 
 | System | Most computers | Other |
 |---|---|---|
-| **macOS** | [Apple Silicon (M1 and later)](https://github.com/hussein-elgammal/loadout/releases/download/v0.1.0/Loadout-0.1.0-mac-arm64.dmg) | [Intel](https://github.com/hussein-elgammal/loadout/releases/download/v0.1.0/Loadout-0.1.0-mac-x64.dmg) |
-| **Windows** | [64-bit](https://github.com/hussein-elgammal/loadout/releases/download/v0.1.0/Loadout-0.1.0-win-x64.zip) | [ARM](https://github.com/hussein-elgammal/loadout/releases/download/v0.1.0/Loadout-0.1.0-win-arm64.zip) |
-| **Linux** | [64-bit](https://github.com/hussein-elgammal/loadout/releases/download/v0.1.0/Loadout-0.1.0-linux-x64.tar.gz) | [ARM](https://github.com/hussein-elgammal/loadout/releases/download/v0.1.0/Loadout-0.1.0-linux-arm64.tar.gz) |
+| **macOS** | [Apple Silicon (M1 and later)](https://github.com/hussein-elgammal/loadout/releases/download/v0.2.0/Loadout-0.2.0-mac-arm64.dmg) | [Intel](https://github.com/hussein-elgammal/loadout/releases/download/v0.2.0/Loadout-0.2.0-mac-x64.dmg) |
+| **Windows** | [64-bit](https://github.com/hussein-elgammal/loadout/releases/download/v0.2.0/Loadout-0.2.0-win-x64.zip) | [ARM](https://github.com/hussein-elgammal/loadout/releases/download/v0.2.0/Loadout-0.2.0-win-arm64.zip) |
+| **Linux** | [64-bit](https://github.com/hussein-elgammal/loadout/releases/download/v0.2.0/Loadout-0.2.0-linux-x64.tar.gz) | [ARM](https://github.com/hussein-elgammal/loadout/releases/download/v0.2.0/Loadout-0.2.0-linux-arm64.tar.gz) |
 
 These builds are not signed by Apple or Microsoft yet, so your system warns you the first time:
 
@@ -193,6 +215,7 @@ Done:
 - [x] Global and project views with Claude Code's priority rules
 - [x] Copy, move, link, switch off and remove, with undo
 - [x] Library, safe import and marketplaces
+- [x] Checking what is already installed for code that runs
 - [x] Memories and sessions
 - [x] Profiles for Claude Code
 

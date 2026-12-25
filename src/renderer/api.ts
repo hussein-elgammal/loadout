@@ -19,12 +19,13 @@ interface UiState {
   sessions: UiSession[]
   budgets: Record<string, { tokens: number; parts: { label: string; tokens: number }[] }>
 }
+interface UiFinding { runsCode: boolean; text: string; usual?: boolean; partly?: boolean; lines?: { file?: string; line?: number; text: string }[] }
 interface UiDetails { description: string; path?: string; footprint?: { always: number; whenUsed: number; note?: string }; source?: { origin: string; facts: [string, string][]; links: { title: string; url: string }[] } }
 interface UiTool { profile: string; id: string; name: string; folder: string; issues: string[]; items: { id: string; kind: string; name: string; detail: string; openable: boolean }[] }
 interface UiNote { id: string; name: string; detail?: string; folder: string; projects: string[] }
 interface UiSession { id: string; title: string; firstPrompt?: string; lastPrompt?: string; folder: string; projects: string[]; updatedAt: string; bytes: number }
 interface UiDestination { key: string; group: string; title: string; detail: string; hint: string; level: string; work: boolean; operations: string[] }
-interface UiCandidate { id: string; kind: string; name: string; fileCount: number; preview: string; findings: { runsCode: boolean; text: string }[]; runsCode: boolean }
+interface UiCandidate { id: string; kind: string; name: string; fileCount: number; preview: string; findings: UiFinding[]; runsCode: boolean }
 interface UiImport { source?: string; ignored?: string[]; candidates?: UiCandidate[]; error?: string }
 interface UiListing { name: string; description: string; category?: string; version?: string; author?: string; homepage?: string; mentionsMCP: boolean; mentionsSkills: boolean }
 interface UiCatalog { name: string; description?: string; plugins: UiListing[] }
@@ -45,6 +46,7 @@ declare const loadout: {
   profileRemove(tool: UiAccountTool, id: string): Promise<UiResult>
   profileCopy(tool: UiAccountTool, id: string, index: number): Promise<boolean>
   load(folder: string | null): Promise<UiState>
+  checks(): Promise<Record<string, UiFinding[]>>
   reveal(id: string): Promise<void>
   allow(project: string): Promise<void>
   destinations(id: string): Promise<UiDestination[]>

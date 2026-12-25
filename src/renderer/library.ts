@@ -59,7 +59,7 @@ function renderImportList() {
     if (candidate.runsCode) head.append(chip('Runs code', 't-red'))
     if (candidate.preview) head.append(el('button', { className: 'button', onclick: () => { flip(open, candidate.id); renderImportList() } }, open.has(candidate.id) ? 'Hide' : 'Read'))
     return el('div', { className: `candidate k-${candidate.kind}${on ? ' on' : ''}` }, head,
-      ...candidate.findings.map(finding => el('p', { className: finding.runsCode ? 'danger-text' : 'sub' }, finding.text)),
+      ...findingNodes(candidate.findings.map(finding => ({ ...finding, usual: false }))),
       ...(open.has(candidate.id) ? [el('pre', {}, candidate.preview)] : []))
   }))
 }

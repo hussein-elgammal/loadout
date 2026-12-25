@@ -82,7 +82,7 @@ function marketplace(name: string, pluginsDir: string): { origin: string; repo?:
 }
 
 /** The first install of a plugin, found by its name in installed_plugins.json. */
-function installed(item: Item): { key: string; entry: Json; manifest: Json; root?: string } | undefined {
+export function installed(item: Item): { key: string; entry: Json; manifest: Json; root?: string } | undefined {
   const table = object(json(path.join(item.path, 'installed_plugins.json')).plugins)
   const key = Object.keys(table).find(entry => entry.startsWith(`${item.name}@`))
   const list = key ? table[key] : undefined
@@ -150,7 +150,7 @@ function pluginDetails(item: Item): Details {
   }
 }
 
-function serverConfig(item: Item): Json | undefined {
+export function serverConfig(item: Item): Json | undefined {
   const root = json(item.path)
   const name = item.name.startsWith('plugin:') ? item.name.split(':').slice(2).join(':') : item.name
   const project = item.scope.level === 'user' ? undefined : item.scope.project
