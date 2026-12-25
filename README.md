@@ -18,6 +18,7 @@ with a preview before every change and an undo after it.
 
 [Website](https://loadout-app.pages.dev) &nbsp;·&nbsp;
 [Download](#download) &nbsp;·&nbsp;
+[What's new](#whats-new) &nbsp;·&nbsp;
 [Video guide](#video-guide) &nbsp;·&nbsp;
 [Features](#features) &nbsp;·&nbsp;
 [Supported agents](#supported-agents) &nbsp;·&nbsp;
@@ -52,6 +53,22 @@ Loadout puts all of it in one window and answers the questions a list of files c
 - **Can I undo that?** Every change shows the exact files it will touch first, and is saved in History.
 
 It is a manager for your setup. It is not a terminal and not a proxy: you keep using your agents the way you do now.
+
+## What's new
+
+### 0.2.0 (December 2026)
+
+- **Checks what you already have**, not only new imports: skills, agents, commands, MCP servers and plugins
+- **A Runs code button** on the Installed page, and **See why** with the reason and, in most cases, the exact line
+- **Flags commands that download something and run it**, such as `curl … | sh`, also when you import
+- **Quieter labels** for ordinary scripts, and "Not fully checked" when something could not be read
+
+### 0.1.0 (December 2026)
+
+- The first release: see everything Claude Code loads, and change it safely with a preview and undo
+
+See [all releases](https://github.com/hussein-elgammal/loadout/releases) for the files, or [What's new](https://loadout-app.pages.dev/whats-new) with pictures.
+To hear about new versions, press **Watch → Custom → Releases** at the top of this page.
 
 ## Video guide
 
@@ -146,7 +163,7 @@ These builds are not signed by Apple or Microsoft yet, so your system warns you 
 - **Linux:** unpack the archive and run `./loadout`. If it reports a sandbox error, run
   `sudo chown root chrome-sandbox && sudo chmod 4755 chrome-sandbox` in that folder once.
 
-Loadout does not update itself. Watch the repo's releases to hear about new versions.
+Loadout does not update itself. To update, download the new version and replace the old one. See [What's new](#whats-new).
 
 ## Build from source
 
