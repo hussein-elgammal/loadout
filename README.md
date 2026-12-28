@@ -56,7 +56,7 @@ It is a manager for your setup. It is not a terminal and not a proxy: you keep u
 
 ## What's new
 
-### Next version (not released yet)
+### 0.3.0 (December 2026)
 
 - **A Changed label** on a skill, agent, command or plugin whose files are different from when you last reviewed it
 - **What changed** names every changed file and shows new lines in Markdown and scripts, and **Mark as reviewed** clears the label
@@ -118,6 +118,19 @@ Scripts in a skill and local MCP servers are common, so those get a quieter labe
 runs them and sends nothing anywhere. It looks for known patterns, so it can miss things: a skill can also ask Claude to
 do something harmful in plain words. Read a skill before you trust it.
 
+## See what changed in a skill
+
+A skill can be clean when you add it and pick up a new command on the next `git pull`. Loadout remembers how each skill,
+agent, command and plugin looked when it first saw it, and marks it **Changed** when the files are different.
+
+<div align="center">
+<img src="docs/images/what-changed.png" alt="A skill called release-notes with two new lines, one of which downloads a script and runs it" width="520">
+</div>
+
+Press **What changed** to see every changed file, with the new lines in Markdown and scripts. **Mark as reviewed** clears
+the label until the next change. Loadout keeps fingerprints and not your text, only on your computer, so it cannot show
+lines that were taken out. It checks when you open it, come back to it or press Refresh.
+
 ## Features
 
 | Feature | What it does |
@@ -129,7 +142,7 @@ do something harmful in plain words. Read a skill before you trust it.
 | **Undo** | History keeps what undo needs. Undo refuses if you have edited the result since. |
 | **The Library** | A shelf your agent does not load. Park things there and install them into the projects that need them. |
 | **Find what runs code** | Checks everything already installed, not only new imports, and shows the file and line. |
-| **See what changed** (next version) | Marks a skill, agent, command or plugin that changed since you last reviewed it, for example after a `git pull`, and shows the new lines. |
+| **See what changed** | Marks a skill, agent, command or plugin that changed since you last reviewed it, for example after a `git pull`, and shows the new lines. |
 | **Import safely** | Read a zip or folder before importing it. Anything that runs code starts unticked. Settings and hooks are never imported. |
 | **Installed** | Every skill, agent, command, MCP server and plugin in one list, with where each one lives and which are only in projects. |
 | **Marketplace** | Browse any GitHub plugin list, pick Global and any projects, then copy the install commands or have your terminal run them after you confirm. Claude Code does the installing. |
@@ -153,13 +166,13 @@ setups are on the [roadmap](#roadmap).
 
 ## Download
 
-The latest version is **0.2.0**. All files and checksums are on the [releases page](https://github.com/hussein-elgammal/loadout/releases/latest).
+The latest version is **0.3.0**. All files and checksums are on the [releases page](https://github.com/hussein-elgammal/loadout/releases/latest).
 
 | System | Most computers | Other |
 |---|---|---|
-| **macOS** | [Apple Silicon (M1 and later)](https://github.com/hussein-elgammal/loadout/releases/download/v0.2.0/Loadout-0.2.0-mac-arm64.dmg) | [Intel](https://github.com/hussein-elgammal/loadout/releases/download/v0.2.0/Loadout-0.2.0-mac-x64.dmg) |
-| **Windows** | [64-bit](https://github.com/hussein-elgammal/loadout/releases/download/v0.2.0/Loadout-0.2.0-win-x64.zip) | [ARM](https://github.com/hussein-elgammal/loadout/releases/download/v0.2.0/Loadout-0.2.0-win-arm64.zip) |
-| **Linux** | [64-bit](https://github.com/hussein-elgammal/loadout/releases/download/v0.2.0/Loadout-0.2.0-linux-x64.tar.gz) | [ARM](https://github.com/hussein-elgammal/loadout/releases/download/v0.2.0/Loadout-0.2.0-linux-arm64.tar.gz) |
+| **macOS** | [Apple Silicon (M1 and later)](https://github.com/hussein-elgammal/loadout/releases/download/v0.3.0/Loadout-0.3.0-mac-arm64.dmg) | [Intel](https://github.com/hussein-elgammal/loadout/releases/download/v0.3.0/Loadout-0.3.0-mac-x64.dmg) |
+| **Windows** | [64-bit](https://github.com/hussein-elgammal/loadout/releases/download/v0.3.0/Loadout-0.3.0-win-x64.zip) | [ARM](https://github.com/hussein-elgammal/loadout/releases/download/v0.3.0/Loadout-0.3.0-win-arm64.zip) |
+| **Linux** | [64-bit](https://github.com/hussein-elgammal/loadout/releases/download/v0.3.0/Loadout-0.3.0-linux-x64.tar.gz) | [ARM](https://github.com/hussein-elgammal/loadout/releases/download/v0.3.0/Loadout-0.3.0-linux-arm64.tar.gz) |
 
 These builds are not signed by Apple or Microsoft yet, so your system warns you the first time:
 
@@ -240,7 +253,7 @@ Done:
 - [x] Library, safe import and marketplaces
 - [x] Checking what is already installed for code that runs
 - [x] Memories and sessions
-- [x] Showing what changed since you last reviewed it (in the next version)
+- [x] Showing what changed since you last reviewed it
 - [x] Profiles for Claude Code
 
 Next:
