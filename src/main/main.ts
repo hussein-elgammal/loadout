@@ -2,6 +2,7 @@
 import { app, BrowserWindow } from 'electron'
 import path from 'node:path'
 import { History } from '../core/executor'
+import { Reviewed } from '../core/reviewed'
 import * as appearance from './appearance'
 import * as changes from './changes'
 import * as imports from './import'
@@ -32,6 +33,7 @@ function createWindow() {
 
 void app.whenReady().then(() => {
   session.history = new History(path.join(dataRoot(), 'history'))
+  session.reviewed = new Reviewed(path.join(dataRoot(), 'reviewed'))
   app.dock?.setIcon(path.join(app.getAppPath(), 'assets', 'icon.png'))
   appearance.restore()
   createWindow()

@@ -10,6 +10,8 @@ let view: string | null = null
 let tools: UiTool[] = []
 /** By item id: what it could run, for the items that could run something. */
 let checks: Record<string, UiFinding[]> = {}
+/** By item id: only the items that are different from when they were last reviewed, or first seen. */
+let changed: Record<string, UiChanged> = {}
 /** Groups that were opened or closed by hand. Sessions start closed in the full list: there can be hundreds. */
 const toggled = new Set<string>()
 const openSummaries = new Set<string>()
@@ -48,8 +50,9 @@ async function recheck() {
   const next = await loadout.checks()
   // Another setup was opened, or a newer check began, while this one ran.
   if (mine !== checking || from !== state) return
-  if (JSON.stringify(next) === JSON.stringify(checks)) return
-  checks = next
+  if (JSON.stringify([next.findings, next.changed]) === JSON.stringify([checks, changed])) return
+  checks = next.findings
+  changed = next.changed
   renderPage()
 }
 

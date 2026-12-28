@@ -56,6 +56,11 @@ It is a manager for your setup. It is not a terminal and not a proxy: you keep u
 
 ## What's new
 
+### Next version (not released yet)
+
+- **A Changed label** on a skill, agent, command or plugin whose files are different from when you last reviewed it
+- **What changed** names every changed file and shows new lines in Markdown and scripts, and **Mark as reviewed** clears the label
+
 ### 0.2.0 (December 2026)
 
 - **Checks what you already have**, not only new imports: skills, agents, commands, MCP servers and plugins
@@ -124,6 +129,7 @@ do something harmful in plain words. Read a skill before you trust it.
 | **Undo** | History keeps what undo needs. Undo refuses if you have edited the result since. |
 | **The Library** | A shelf your agent does not load. Park things there and install them into the projects that need them. |
 | **Find what runs code** | Checks everything already installed, not only new imports, and shows the file and line. |
+| **See what changed** (next version) | Marks a skill, agent, command or plugin that changed since you last reviewed it, for example after a `git pull`, and shows the new lines. |
 | **Import safely** | Read a zip or folder before importing it. Anything that runs code starts unticked. Settings and hooks are never imported. |
 | **Installed** | Every skill, agent, command, MCP server and plugin in one list, with where each one lives and which are only in projects. |
 | **Marketplace** | Browse any GitHub plugin list, pick Global and any projects, then copy the install commands or have your terminal run them after you confirm. Claude Code does the installing. |
@@ -234,6 +240,7 @@ Done:
 - [x] Library, safe import and marketplaces
 - [x] Checking what is already installed for code that runs
 - [x] Memories and sessions
+- [x] Showing what changed since you last reviewed it (in the next version)
 - [x] Profiles for Claude Code
 
 Next:

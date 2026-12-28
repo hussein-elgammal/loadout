@@ -248,3 +248,4 @@ dialog#where.sheet { width: 600px; }
 .code-line { margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--raised); user-select: text; }
 .code-line small { display: block; margin-bottom: 2px; color: var(--dim); font-size: 11px; }
 .code-line code { font: 11.5px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.changed-file { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 8px 0 4px; } .changed-file span { color: var(--dim); font-size: 12px; }

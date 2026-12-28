@@ -20,6 +20,8 @@ interface UiState {
   budgets: Record<string, { tokens: number; parts: { label: string; tokens: number }[] }>
 }
 interface UiFinding { runsCode: boolean; text: string; usual?: boolean; partly?: boolean; lines?: { file?: string; line?: number; text: string }[] }
+interface UiChanged { since?: string; reviewed: boolean; files: number; lost?: boolean }
+interface UiChanges extends UiChanged { partly: boolean; list: { name: string; what: 'new' | 'changed' | 'removed' | 'unread'; added: number; lines: { line?: number; text: string }[] }[] }
 interface UiDetails { description: string; path?: string; footprint?: { always: number; whenUsed: number; note?: string }; source?: { origin: string; facts: [string, string][]; links: { title: string; url: string }[] } }
 interface UiTool { profile: string; id: string; name: string; folder: string; issues: string[]; items: { id: string; kind: string; name: string; detail: string; openable: boolean }[] }
 interface UiNote { id: string; name: string; detail?: string; folder: string; projects: string[] }
@@ -46,7 +48,9 @@ declare const loadout: {
   profileRemove(tool: UiAccountTool, id: string): Promise<UiResult>
   profileCopy(tool: UiAccountTool, id: string, index: number): Promise<boolean>
   load(folder: string | null): Promise<UiState>
-  checks(): Promise<Record<string, UiFinding[]>>
+  checks(): Promise<{ findings: Record<string, UiFinding[]>; changed: Record<string, UiChanged> }>
+  changes(id: string): Promise<UiChanges | undefined>
+  review(id: string): Promise<UiResult>
   reveal(id: string): Promise<void>
   allow(project: string): Promise<void>
   destinations(id: string): Promise<UiDestination[]>

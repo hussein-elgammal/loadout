@@ -4,6 +4,7 @@ import path from 'node:path'
 import { TOOL_IDS, type Tool } from '../core/agents'
 import type { History } from '../core/executor'
 import type { Policy } from '../core/planner'
+import type { Reviewed } from '../core/reviewed'
 import { HiddenFolders, ProfileStore } from '../core/profiles'
 import { libraryRoot } from '../core/scanner'
 import type { Session } from '../core/sessions'
@@ -25,6 +26,7 @@ export const session = {
   snapshot: undefined as Snapshot | undefined,
   /** Created once the app is ready. */
   history: undefined as unknown as History,
+  reviewed: undefined as unknown as Reviewed,
   /** Links of the details window on screen; the window asks for one by number. */
   listedLinks: [] as string[],
   /** Files and sessions the window may ask to open or resume, by the id it was given. */

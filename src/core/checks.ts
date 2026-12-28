@@ -87,7 +87,7 @@ function under(lines: string[], name: string): { from: number; to: number } {
 }
 
 /** A server's settings can hold keys, so the text of those lines is never shown. */
-function hideServers(text: string, lines: Line[]): Line[] {
+export function hideServers(text: string, lines: Line[]): Line[] {
   const { from, to } = under(text.split(/\r\n?|\n/), 'mcpServers')
   return lines.map(line => (line.line && line.line > from && line.line <= to ? { ...line, text: 'Not shown, because it is part of an MCP server and can hold a key' } : line))
 }
@@ -135,7 +135,7 @@ export function textFindings(text: string, kind: TextKind): Finding[] {
   return out
 }
 
-const SCRIPTS = new Set(['sh', 'bash', 'zsh', 'fish', 'py', 'rb', 'pl', 'js', 'mjs', 'cjs', 'ts', 'php', 'command', 'ps1', 'bat', 'cmd', 'lua', 'swift', 'exe', 'vbs'])
+export const SCRIPTS = new Set(['sh', 'bash', 'zsh', 'fish', 'py', 'rb', 'pl', 'js', 'mjs', 'cjs', 'ts', 'php', 'command', 'ps1', 'bat', 'cmd', 'lua', 'swift', 'exe', 'vbs'])
 const COMPILED = ['cffaedfe', 'feedfacf', 'cafebabe', '7f454c46']
 const MOST_FILES = 2000, LARGEST_TEXT = 1_000_000
 

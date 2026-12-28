@@ -1,4 +1,4 @@
-// Looking at an item or a project: opening it, its details, and commands to copy. Nothing here changes a file.
+// Looking at an item or a project: opening it, its details, and commands to copy. Nothing here changes one of its files.
 import { clipboard, ipcMain, shell } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -74,6 +74,15 @@ export function register() {
     const about = details(item)
     session.listedLinks = about.source?.links.map(link => link.url) ?? []
     return about
+  })
+  // What changed in an item since it was last reviewed, and the person's word that they have looked at it.
+  ipcMain.handle('changes', (_event, id: unknown) => {
+    const item = findItem(id)
+    return item && session.reviewed.show(item)
+  })
+  ipcMain.handle('review', (_event, id: unknown) => {
+    const item = findItem(id)
+    return item ? session.reviewed.accept(item) : { error: 'That item is no longer there. Refresh and try again.' }
   })
   ipcMain.handle('link', (_event, index: unknown) => {
     const url = typeof index === 'number' ? session.listedLinks[index] : undefined

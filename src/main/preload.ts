@@ -33,6 +33,8 @@ contextBridge.exposeInMainWorld('loadout', {
   apply: (planId: number) => ipcRenderer.invoke('apply', planId),
   open: (id: string) => ipcRenderer.invoke('open', id),
   details: (id: string) => ipcRenderer.invoke('details', id),
+  changes: (id: string) => ipcRenderer.invoke('changes', id),
+  review: (id: string) => ipcRenderer.invoke('review', id),
   link: (index: number) => ipcRenderer.invoke('link', index),
   commands: (id: string, project: string | null) => ipcRenderer.invoke('commands', id, project),
   copyCommand: (id: string, project: string | null, title: string) => ipcRenderer.invoke('copy-command', id, project, title),

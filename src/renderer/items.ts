@@ -31,8 +31,47 @@ async function openItemMenu(item: UiItem, anchor: HTMLElement) {
 
 const runs = (item: UiItem) => (checks[item.id] ?? []).filter(finding => finding.runsCode)
 
+const plural = (count: number, noun: string) => `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`
+/** "since you reviewed it on …", or since Loadout first saw it when nobody has. */
+const sinceText = (change: UiChanged) => `since ${change.reviewed ? 'you reviewed it' : 'Loadout first saw it'}${change.since ? ` on ${new Date(change.since).toLocaleDateString()}` : ''}`
+
+function changedChip(item: UiItem): HTMLElement[] {
+  const change = changed[item.id]
+  if (!change) return []
+  const node = chip('Changed', 't-amber')
+  node.title = change.lost ? 'Loadout cannot tell what changed' : `${plural(change.files, 'file')} changed ${sinceText(change)}`
+  return [node]
+}
+
+/** What changed, file by file. Every changed file is named, also when its lines are not shown. */
+function changeNodes(item: UiItem, change: UiChanges): Node[] {
+  const words = { new: 'New file', changed: 'Changed', removed: 'Removed', unread: 'Could not read' }
+  const nodes: Node[] = change.lost
+    ? [el('p', {}, 'Loadout\'s own record of this item is damaged, so it cannot tell what changed. Read the item, then mark it as reviewed.')]
+    : [el('p', {}, `${plural(change.files, 'file')} changed ${sinceText(change)}.`)]
+  for (const file of change.list) {
+    const hidden = file.added - file.lines.length
+    nodes.push(el('div', { className: 'changed-file' }, el('b', {}, file.name), el('span', {}, `${words[file.what]}${file.added ? `, ${plural(file.added, 'new line')}` : ''}`)),
+      ...file.lines.map(line => el('div', { className: 'code-line' }, el('small', {}, `line ${line.line}`), el('code', {}, line.text))),
+      ...(hidden ? [el('p', { className: 'danger-text' }, `${plural(hidden, 'more new line')} not shown here. Open the file to read them.`)] : []))
+  }
+  const accept = action('eye', 'Mark as reviewed', async () => {
+    const result = await loadout.review(item.id)
+    notice(result.done ?? result.error ?? '')
+    // Another item may have been opened, or the window closed, while this was saved.
+    const here = accept.isConnected && dialog('details').open
+    if (here) dialog('details').close()
+    await recheck()
+    if (here && result.error) await openDetails(item)
+  })
+  if (change.partly) nodes.push(el('p', { className: 'sub' }, 'Not every file could be compared.'))
+  nodes.push(el('p', { className: 'sub' }, 'Loadout keeps fingerprints and not the old text, so lines that were taken out are not shown.'),
+    accept)
+  return nodes
+}
+
 /** Red for something that runs by itself or hides what it runs, quieter for what is ordinary for that kind of item. */
-function runsChip(item: UiItem): HTMLElement[] {
+function safetyChips(item: UiItem): HTMLElement[] {
   const found = runs(item)
   const partly = (checks[item.id] ?? []).filter(finding => finding.partly)
   const titled = (node: HTMLElement, findings: UiFinding[]) => { node.title = findings.map(finding => finding.text).join('\n'); return node }
@@ -41,6 +80,8 @@ function runsChip(item: UiItem): HTMLElement[] {
     ...(partly.length ? [titled(chip('Not fully checked', 't-gray'), partly)] : []),
   ]
 }
+
+const runsChip = (item: UiItem) => [...changedChip(item), ...safetyChips(item)]
 
 /** What was found, each with the lines that say so. */
 const findingNodes = (findings: UiFinding[]) => findings.flatMap(finding => [
@@ -81,12 +122,13 @@ function card(row: UiRow) {
 }
 
 async function openDetails(item: UiItem) {
-  const about = await loadout.details(item.id)
+  const [about, change] = await Promise.all([loadout.details(item.id), loadout.changes(item.id)])
   if (!about) return notice('That item is no longer there. Refresh and try again.')
   const block = (title: string, ...nodes: Node[]) => el('section', {}, el('h3', {}, title), ...nodes)
   const row = (label: string, value: string) => el('div', { className: 'fact' }, el('span', {}, label), el('b', {}, value))
   const nodes: Node[] = [el('div', { className: 'about' }, tile(`k-${item.kind}`, icon(item.kind), 'large'),
     el('div', {}, el('h2', {}, item.name), el('p', { className: 'sub' }, `${NOUNS[item.kind]} · ${SCOPES[item.scope.level]}`)))]
+  if (change) nodes.push(block('What changed', ...changeNodes(item, change)))
   const found = checks[item.id] ?? []
   if (found.length) {
     nodes.push(block('What it can run', ...findingNodes(found),

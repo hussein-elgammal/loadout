@@ -4,6 +4,8 @@
 let onlyProjects = false
 /** Show only what runs commands by itself. */
 let onlyRuns = false
+/** Show only what is different from when it was last reviewed. */
+let onlyChanged = false
 
 interface Found { kind: string; name: string; detail?: string; places: UiItem[] }
 
@@ -21,6 +23,8 @@ function installedEverywhere(): Found[] {
 
 /** The first place where it runs something that is not ordinary for its kind. */
 const risky = (entry: Found) => entry.places.find(place => runs(place).some(finding => !finding.usual))
+/** The first place where it changed. */
+const changedPlace = (entry: Found) => entry.places.find(place => changed[place.id])
 const projectsOf = (entry: Found) => [...new Set(entry.places.filter(place => place.scope.project).map(place => place.scope.project!))]
 const inGlobal = (entry: Found) => entry.places.some(place => place.scope.level === 'user')
 const projectName = (path: string) => state.projects.find(project => project.path === path)?.name ?? short(path)
@@ -61,7 +65,9 @@ function renderInstalled() {
   const everything = installedEverywhere()
   const projectOnly = everything.filter(entry => !inGlobal(entry))
   const flagged = everything.filter(risky)
+  const different = everything.filter(changedPlace)
   if (!flagged.length) onlyRuns = false
+  if (!different.length) onlyChanged = false
   heading('Installed', 'Everything Claude Code can load, in Global and in each project, and where it was found.', tile('t-indigo', icon('box'), 'hero'))
   const count = (value: string) => everything.filter(entry => entry.kind === value).length
   const present = Object.keys(TITLES).filter(value => count(value) > 0)
@@ -79,19 +85,23 @@ function renderInstalled() {
   const danger = el('button', { className: 't-red', title: 'Runs commands by itself, or downloads and runs something', onclick: () => { onlyRuns = !onlyRuns; renderPage() } },
     'Runs code', el('b', {}, String(flagged.length)))
   danger.setAttribute('aria-pressed', String(onlyRuns))
-  byId('kinds').replaceChildren(...buttons, only, ...(flagged.length ? [danger] : []))
+  const news = el('button', { className: 't-amber', title: 'Different from when you last reviewed it, or from when Loadout first saw it', onclick: () => { onlyChanged = !onlyChanged; renderPage() } },
+    'Changed', el('b', {}, String(different.length)))
+  news.setAttribute('aria-pressed', String(onlyChanged))
+  byId('kinds').replaceChildren(...buttons, only, ...(different.length ? [news] : []), ...(flagged.length ? [danger] : []))
 
   const needle = query.toLowerCase()
-  const shown = everything.filter(entry => (!kind || entry.kind === kind) && (!onlyProjects || !inGlobal(entry)) && (!onlyRuns || risky(entry)) && `${entry.name} ${entry.detail ?? ''}`.toLowerCase().includes(needle))
+  const shown = everything.filter(entry => (!kind || entry.kind === kind) && (!onlyProjects || !inGlobal(entry)) && (!onlyRuns || risky(entry)) && (!onlyChanged || changedPlace(entry)) && `${entry.name} ${entry.detail ?? ''}`.toLowerCase().includes(needle))
   const sections = present.flatMap(value => {
     const rows = shown.filter(entry => entry.kind === value)
     return rows.length ? group(`installed-${value}`, `k-${value}`, TITLES[value]!, rows.length, false, () => rows.map(entry => {
-      const place = risky(entry)
+      const place = risky(entry), news = changedPlace(entry)
       const text = el('div', { className: 'text' }, el('strong', {}, entry.name), el('p', {}, whereText(entry)))
       if (place) text.append(el('p', { className: 'danger-text' }, runs(place).find(finding => !finding.usual)!.text))
       const card = el('div', { className: 'card clickable', tabIndex: 0, role: 'button', onclick: event => { if (!(event.target as Element).closest('button')) openWhere(entry) } }, tile(`k-${entry.kind}`, icon(entry.kind), 'large'), text,
-        ...runsChip(place ?? entry.places.find(item => runs(item).length) ?? entry.places[0]!), chip(inGlobal(entry) ? 'Global' : 'Projects only', inGlobal(entry) ? 's-user' : 'warn'),
-        ...(place ? [action('info', 'See why', () => void openDetails(place))] : []),
+        ...(news ? changedChip(news) : []), ...safetyChips(place ?? entry.places.find(item => runs(item).length) ?? entry.places[0]!), chip(inGlobal(entry) ? 'Global' : 'Projects only', inGlobal(entry) ? 's-user' : 'warn'),
+        ...(news ? [action('info', 'What changed', () => void openDetails(news))] : []),
+        ...(place && place !== news ? [action('info', 'See why', () => void openDetails(place))] : []),
         action('eye', 'Where', () => openWhere(entry)))
       card.addEventListener('keydown', event => { if (event.key === 'Enter' && event.target === card) openWhere(entry) })
       return card

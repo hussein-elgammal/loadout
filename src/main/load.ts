@@ -5,6 +5,7 @@ import path from 'node:path'
 import { discoverAccounts } from '../core/accounts'
 import { contextBudget } from '../core/budget'
 import { checkAll } from '../core/checks'
+import { SETTLED } from '../core/reviewed'
 import { pluginCategories } from '../core/details'
 import { canCopy } from '../core/planner'
 import { resolve } from '../core/resolver'
@@ -20,7 +21,10 @@ function allowedFolders(): Set<string> {
   try { return new Set(JSON.parse(fs.readFileSync(allowedFile(), 'utf8')) as string[]) } catch { return new Set() }
 }
 
-const watch = watcher(() => { for (const window of BrowserWindow.getAllWindows()) window.webContents.send('changed') })
+const tellWindows = () => { for (const window of BrowserWindow.getAllWindows()) window.webContents.send('changed') }
+const watch = watcher(tellWindows)
+/** Looks once more at something that was still being installed. */
+let settling: NodeJS.Timeout | undefined
 
 /** What the screen is built from. Folders that were not loaded are not watched either. */
 function watched(current: Account, projects: Snapshot['projects']): Watched[] {
@@ -83,7 +87,13 @@ export function register() {
   ipcMain.handle('load', (_event, folder: unknown) => load(typeof folder === 'string' ? folder : null))
 
   // Asked for after the page is drawn, because it opens many more files.
-  ipcMain.handle('checks', () => checkAll(session.snapshot?.items ?? []))
+  ipcMain.handle('checks', async () => {
+    const items = session.snapshot?.items ?? []
+    const findings = await checkAll(items), { changed, again } = await session.reviewed.check(items)
+    clearTimeout(settling)
+    if (again) settling = setTimeout(tellWindows, SETTLED + 1000)
+    return { findings, changed }
+  })
 
   ipcMain.handle('allow', (_event, project: unknown) => {
     if (!session.snapshot?.projects.some(entry => entry.path === project)) return
