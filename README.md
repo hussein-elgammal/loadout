@@ -4,10 +4,10 @@
 
 # Loadout
 
-**Know what your coding agent is carrying.**
+**See which Claude Code skills can run code on your computer.**
 
-One window for the skills, agents, MCP servers and memory that Claude Code loads,
-with a preview before every change and an undo after it.
+Loadout checks the skills you already have and shows you why, usually with the exact line.
+It also shows everything else Claude Code loads, and lets you change it safely.
 
 [![CI](https://github.com/hussein-elgammal/loadout/actions/workflows/ci.yml/badge.svg)](https://github.com/hussein-elgammal/loadout/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-7c5cff.svg)](LICENSE)
@@ -37,11 +37,32 @@ with a preview before every change and an undo after it.
 
 <br>
 
+## Find the skill that runs code
+
+A skill looks like a page of text, but it can hold a hook that runs a command on your computer. Loadout reads what is
+**already installed**, in Global and in every project it has loaded, and marks what runs code.
+
+<div align="center">
+<img src="docs/images/runs-code.png" alt="A skill called formatter, marked because line 9 downloads a script and runs it" width="520">
+</div>
+
+Open **Installed** and press **Runs code** to see only those. It looks for:
+
+- Hooks, and commands that run as soon as a skill or command is used
+- Commands that download something and run it straight away, such as `curl … | sh`, also in the files beside a skill
+- Shell commands approved in advance, and changes to when Claude Code asks for your permission
+- Compiled programs, and server settings that run a command
+
+Scripts in a skill and local MCP servers are common, so those get a quieter label. Loadout only reads the files. It never
+runs them and sends nothing anywhere. It looks for known patterns, so it can miss things: a skill can also ask Claude to
+do something harmful in plain words. Read a skill before you trust it.
+
 ## Why Loadout
 
-Your coding agents pick up skills, agents, MCP servers and memory from folders you never open: your home folder, each
-project, plugins, and the notes the agent saves for itself. Add a few things a week and, six months later, you cannot
-say what is loaded, why a skill behaves differently in one project than another, or what a downloaded skill can run.
+**Know what your coding agent is carrying.** Your coding agents pick up skills, agents, MCP servers and memory from
+folders you never open: your home folder, each project, plugins, and the notes the agent saves for itself. Add a few
+things a week and, six months later, you cannot say what is loaded, why a skill behaves differently in one project
+than another, or what a downloaded skill can run.
 
 Loadout puts all of it in one window and answers the questions a list of files cannot:
 
@@ -97,26 +118,6 @@ Or jump to the part you need:
 | [5:27](https://youtu.be/CfH3udaCEEI?t=327) | **Marketplace** | Find a plugin and choose where it goes |
 | [5:59](https://youtu.be/CfH3udaCEEI?t=359) | **Memories and sessions** | Read what Claude saved, and resume an old session |
 | [6:28](https://youtu.be/CfH3udaCEEI?t=388) | **Profiles** | Keep work and personal accounts apart |
-
-## Find the skill that runs code
-
-A skill looks like a page of text, but it can hold a hook that runs a command on your computer. Loadout reads what is
-**already installed**, in Global and in every project it has loaded, and marks what runs code.
-
-<div align="center">
-<img src="docs/images/runs-code.png" alt="A skill called formatter, marked because line 9 downloads a script and runs it" width="520">
-</div>
-
-Open **Installed** and press **Runs code** to see only those. It looks for:
-
-- Hooks, and commands that run as soon as a skill or command is used
-- Commands that download something and run it straight away, such as `curl … | sh`, also in the files beside a skill
-- Shell commands approved in advance, and changes to when Claude Code asks for your permission
-- Compiled programs, and server settings that run a command
-
-Scripts in a skill and local MCP servers are common, so those get a quieter label. Loadout only reads the files. It never
-runs them and sends nothing anywhere. It looks for known patterns, so it can miss things: a skill can also ask Claude to
-do something harmful in plain words. Read a skill before you trust it.
 
 ## See what changed in a skill
 
